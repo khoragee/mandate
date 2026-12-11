@@ -42,13 +42,22 @@ Each mandate gets its own smart wallet and mandate script (they are parameterise
 
 | Item | Value |
 |---|---|
-| Protocol Settings NFT policy ID | `TODO` |
-| Protocol Settings address | `TODO` |
-| Demo smart wallet address | `TODO` |
-| Demo smart wallet NFT policy ID | `TODO` |
-| Demo wallet Settings NFT policy ID | `TODO` |
-| Demo mandate script hash | `TODO` |
+| Protocol Settings NFT policy ID | `acc9839a1cfe945ab97ca502f1d7e827e1976935462dd48b5f386ce1` |
+| Protocol Settings address | `addr_test1wzkvnqu6rnlfgk4e0jjs9uwhaqn7r9mfx4rzm4yttuuxecgn5d2j0` |
 | Test stablecoin (tUSDM) policy ID | `d441227553a0f1a965fee7d60a0f724b368dd1bddbc208730fccebcf` |
+| Demo smart wallet address | `addr_test1wzqz44tsx83nz3ee3vc64ndn36657sz6mlycmrr7ehcg38gpql882` |
+| Demo smart wallet NFT policy ID | `802ad57031e33147398b31aacdb38eb54f405adfc98d8c7ecdf0889d` |
+| Demo wallet Settings NFT policy ID | `aaf2776cdc2d5c34caf86d0fb1f1944c64b8f1c585cd887a9752a09d` |
+| Demo mandate script hash (withdraw-0 stake credential) | `c5bdb3059713d89490f4c795727c08f7b7a27f51364885ccca7586ea` |
+
+Deployment transactions (preprod):
+
+| Step | Transaction |
+|---|---|
+| Protocol Settings launched | [`f5e852a6807baf48…`](https://preprod.cardanoscan.io/transaction/f5e852a6807baf48fbb98347650f8813b8b6874078f6b481b8b1768bb724235e) |
+| 100 tUSDM minted, merchant funded | [`3e2d9b07ef8195a5…`](https://preprod.cardanoscan.io/transaction/3e2d9b07ef8195a5e7b9f8df025c1da11e9d38dafbc8ce4852ba0853bb5fc847) |
+| Subscribe: wallet Settings + smart wallet + mandate + 50 tUSDM, one transaction | [`905a6bb06f134588…`](https://preprod.cardanoscan.io/transaction/905a6bb06f134588ba8c672de673d44adcf02be2dafca66a6940463e00c6b2d1) |
+| First merchant pull: 10 tUSDM to merchant, 0.10 to treasury | [`1ca605daaefe6ac9…`](https://preprod.cardanoscan.io/transaction/1ca605daaefe6ac99613ce9d639e7def28f5dc719ef739a7b1a094a071fea46a) |
 
 ## Run it
 
