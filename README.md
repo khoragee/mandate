@@ -4,7 +4,7 @@ Recurring stablecoin payments (subscriptions, SaaS billing, rent, payroll debits
 
 Built for the Cardano DevX Hackathon (Dec 10–13, 2026) with `cardano-init` and IOG's `contracts-library`.
 
-**Live on preprod:** https://mandate-roan.vercel.app (connect a CIP-30 wallet set to Preprod; uses Koios' public endpoint by default).
+**Live on preprod:** https://mandate-cardano.vercel.app (connect a CIP-30 wallet set to Preprod; uses Koios' public endpoint by default).
 
 ## Team
 
