@@ -201,10 +201,31 @@ async function waitConfirm(hash: string): Promise<void> {
   throw new Error("Submitted, but not confirmed after 4 minutes. Check the explorer.");
 }
 
+/** CIP-30 wallets invalidate the connection when the user switches account. */
+const accountChanged = (e: unknown) =>
+  /account ?changed|AccountChange/i.test(
+    e instanceof Error ? e.message : JSON.stringify(e ?? ""),
+  );
+
+/** Re-enable the same wallet and pick up the newly selected account. */
+async function reconnect(): Promise<void> {
+  if (!state.wallet) return;
+  state.wallet = await connectWallet(state.wallet.id);
+  renderWalletSlot();
+}
+
 async function runTx(title: string, build: () => Promise<BuiltTx>): Promise<string | null> {
   const t = toast(title, "Building transaction…");
   try {
-    const built = await build();
+    let built: BuiltTx;
+    try {
+      built = await build();
+    } catch (e) {
+      if (!accountChanged(e)) throw e;
+      t.update("Your wallet switched account. Reconnecting…");
+      await reconnect();
+      built = await build();
+    }
     t.update("Confirm in your wallet…");
     await built.sign();
     t.update("Submitting…");
@@ -213,6 +234,7 @@ async function runTx(title: string, build: () => Promise<BuiltTx>): Promise<stri
     t.update(`Waiting for confirmation · ${link}`, true);
     await waitConfirm(built.txHash);
     t.done(`Confirmed · ${link}`, true);
+    render();
     return built.txHash;
   } catch (e) {
     console.error(e);
