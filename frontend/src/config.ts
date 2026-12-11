@@ -48,10 +48,9 @@ export function providerSettings(): ProviderSettings | null {
   if (env.VITE_BLOCKFROST_PROJECT_ID) {
     return { kind: "blockfrost", key: env.VITE_BLOCKFROST_PROJECT_ID };
   }
-  if (env.VITE_KOIOS_API_KEY !== undefined && env.VITE_KOIOS_API_KEY !== "") {
-    return { kind: "koios", key: env.VITE_KOIOS_API_KEY };
-  }
-  return null;
+  if (env.VITE_KOIOS_API_KEY) return { kind: "koios", key: env.VITE_KOIOS_API_KEY };
+  // Default: Koios' public preprod endpoint, which needs no key.
+  return { kind: "koios", key: "" };
 }
 
 export function saveProviderSettings(s: ProviderSettings | null): void {
@@ -72,8 +71,12 @@ export function makeProvider(s: ProviderSettings): GiftCardProvider {
       ) as unknown as GiftCardProvider;
     case "blockfrost":
       return new BlockfrostProvider(s.key) as unknown as GiftCardProvider;
-    case "koios":
-      return new KoiosProvider("preprod", s.key) as unknown as GiftCardProvider;
+    case "koios": {
+      // With no key, create it without a token: an empty one would still send
+      // an empty `Authorization: Bearer` header.
+      const Koios = KoiosProvider as unknown as new (...args: unknown[]) => GiftCardProvider;
+      return s.key ? new Koios("preprod", s.key) : new Koios("preprod");
+    }
   }
 }
 

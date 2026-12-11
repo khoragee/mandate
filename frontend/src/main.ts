@@ -485,13 +485,13 @@ function renderSettings(): string {
   return `
     <div class="cols">
       <div class="card panel">
-        <div class="panel__head"><div><h3>Provider</h3><p>Your key stays in this browser. You can also set it in <code>frontend/.env</code>.</p></div></div>
+        <div class="panel__head"><div><h3>Provider</h3><p>Default: Koios public preprod, no key needed. A key you enter stays in this browser; you can also set one in <code>frontend/.env</code>.</p></div></div>
         <form class="form" id="provider-form">
           <label class="field"><span>Provider</span>
             <select class="input" name="kind">
               <option value="demeter" ${p?.kind === "demeter" ? "selected" : ""}>Demeter (Blockfrost-compatible)</option>
               <option value="blockfrost" ${p?.kind === "blockfrost" ? "selected" : ""}>Blockfrost project id</option>
-              <option value="koios" ${p?.kind === "koios" ? "selected" : ""}>Koios (key optional)</option>
+              <option value="koios" ${p?.kind === "koios" ? "selected" : ""}>Koios (public, key optional)</option>
             </select>
           </label>
           <label class="field"><span>Preprod key</span><input class="input mono" name="key" type="password" autocomplete="off" value="${esc(p?.key ?? "")}" /></label>

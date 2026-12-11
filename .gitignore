@@ -37,3 +37,4 @@ frontend/public/deployment.preprod.json
 
 # Local devnet deployments
 deployments/devnet.json
+.tools/
