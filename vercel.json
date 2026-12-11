@@ -3,5 +3,11 @@
   "framework": null,
   "installCommand": "true",
   "buildCommand": "sh frontend/scripts/vercel-build.sh",
-  "outputDirectory": "frontend/dist"
+  "outputDirectory": "frontend/dist",
+  "rewrites": [
+    {
+      "source": "/api/bf/:path*",
+      "destination": "/api/bf?path=:path*"
+    }
+  ]
 }

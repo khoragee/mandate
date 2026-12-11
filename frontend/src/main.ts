@@ -507,10 +507,11 @@ function renderSettings(): string {
   return `
     <div class="cols">
       <div class="card panel">
-        <div class="panel__head"><div><h3>Provider</h3><p>Default: Koios public preprod, no key needed. A key you enter stays in this browser; you can also set one in <code>frontend/.env</code>.</p></div></div>
+        <div class="panel__head"><div><h3>Provider</h3><p>Default: this site's own provider (hosted) or Koios public preprod (local), no key needed. A key you enter stays in this browser; you can also set one in <code>frontend/.env</code>.</p></div></div>
         <form class="form" id="provider-form">
           <label class="field"><span>Provider</span>
             <select class="input" name="kind">
+              <option value="hosted" ${p?.kind === "hosted" ? "selected" : ""}>This site's provider (no key)</option>
               <option value="demeter" ${p?.kind === "demeter" ? "selected" : ""}>Demeter (Blockfrost-compatible)</option>
               <option value="blockfrost" ${p?.kind === "blockfrost" ? "selected" : ""}>Blockfrost project id</option>
               <option value="koios" ${p?.kind === "koios" ? "selected" : ""}>Koios (public, key optional)</option>
@@ -839,7 +840,7 @@ document.addEventListener("submit", (ev) => {
   if (form.id === "provider-form") {
     const key = String(data.get("key") ?? "").trim();
     const kind = String(data.get("kind")) as ProviderSettings["kind"];
-    if (!key && kind !== "koios") return void toast("Enter a key").fail("Demeter and Blockfrost need a preprod key.");
+    if (!key && kind !== "koios" && kind !== "hosted") return void toast("Enter a key").fail("Demeter and Blockfrost need a preprod key.");
     saveProviderSettings({ kind, key });
     state.provider = providerSettings();
     toast("Provider saved").done("", false, 2500);

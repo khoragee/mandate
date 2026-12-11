@@ -30,6 +30,7 @@ export async function loadDeployment(): Promise<DeploymentConfig | null> {
  * keeps it in this browser only.
  */
 export type ProviderSettings =
+  | { kind: "hosted"; key: string }
   | { kind: "demeter"; key: string }
   | { kind: "blockfrost"; key: string }
   | { kind: "koios"; key: string };
@@ -49,8 +50,9 @@ export function providerSettings(): ProviderSettings | null {
     return { kind: "blockfrost", key: env.VITE_BLOCKFROST_PROJECT_ID };
   }
   if (env.VITE_KOIOS_API_KEY) return { kind: "koios", key: env.VITE_KOIOS_API_KEY };
-  // Default: Koios' public preprod endpoint, which needs no key.
-  return { kind: "koios", key: "" };
+  // Hosted build: the site's own /api/bf proxy (key kept server-side).
+  // Local dev without a key: Koios' public preprod endpoint.
+  return env.PROD ? { kind: "hosted", key: "" } : { kind: "koios", key: "" };
 }
 
 export function saveProviderSettings(s: ProviderSettings | null): void {
@@ -64,6 +66,9 @@ export function saveProviderSettings(s: ProviderSettings | null): void {
 
 export function makeProvider(s: ProviderSettings): GiftCardProvider {
   switch (s.kind) {
+    case "hosted":
+      // Same-origin proxy (api/bf.mjs) to Demeter; no key in the browser.
+      return new BlockfrostProvider(`${location.origin}/api/bf`) as unknown as GiftCardProvider;
     case "demeter":
       // Same endpoint format the off-chain CLI uses (off-chain/src/node.ts).
       return new BlockfrostProvider(
