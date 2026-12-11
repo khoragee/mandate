@@ -41,6 +41,7 @@ const state: {
   lastCreatedPlan: string | null;
   lastSubscription: MandateDeployment | null;
   walletMenu: boolean;
+  connecting: string | null;
 } = {
   tab: "pay",
   wallet: null,
@@ -50,6 +51,7 @@ const state: {
   lastCreatedPlan: null,
   lastSubscription: null,
   walletMenu: false,
+  connecting: null,
 };
 
 const DECIMALS = 6;
@@ -170,6 +172,12 @@ function toast(title: string, body = "") {
 }
 
 function friendly(e: unknown): string {
+  // CIP-30 wallets reject with plain { code, info } objects.
+  const apiErr = e as { code?: number; info?: string; message?: string } | null;
+  if (apiErr && typeof apiErr === "object" && !(e instanceof Error) && "code" in apiErr) {
+    if (apiErr.code === -3 || apiErr.code === 2 || apiErr.code === 1) return "Request declined in the wallet.";
+    return apiErr.info ?? apiErr.message ?? `Wallet error ${apiErr.code}`;
+  }
   const msg = e instanceof Error ? e.message : String(e);
   if (/declin|reject|cancel/i.test(msg) && /user|sign/i.test(msg)) return "You declined the signature.";
   if (/at least 2 UTxOs/i.test(msg)) {
@@ -243,6 +251,10 @@ function renderWalletSlot() {
             : ""
         }
       </div>`;
+    return;
+  }
+  if (state.connecting) {
+    slot.innerHTML = `<button class="btn btn--primary btn--sm" disabled>Connecting to ${esc(state.connecting)}…</button>`;
     return;
   }
   const wallets = installedWallets();
@@ -630,13 +642,35 @@ const actions: Record<string, (el: HTMLElement) => void | Promise<void>> = {
     renderWalletSlot();
   },
   connect: async (el) => {
+    const id = el.dataset.id!;
+    const name = installedWallets().find((w) => w.id === id)?.name ?? id;
     state.walletMenu = false;
+    state.connecting = name;
+    renderWalletSlot();
+    const t = toast(
+      `Connecting to ${name}`,
+      `Approve the request in ${name}. If no window opened, click the ${name} icon in your browser toolbar.`,
+    );
+    // Wallets wait silently while locked or not set up: give up after 90 s.
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(
+        () =>
+          reject(
+            new Error(
+              `${name} did not answer. Make sure a wallet is created and unlocked in ${name}, set to Preprod, then reload this page.`,
+            ),
+          ),
+        90_000,
+      ),
+    );
     try {
-      state.wallet = await connectWallet(el.dataset.id!);
-      renderWalletSlot();
+      state.wallet = await Promise.race([connectWallet(id), timeout]);
+      t.done(`Connected · ${shortAddr(state.wallet.address, 12, 6)}`, false, 3000);
       render();
     } catch (e) {
-      toast("Could not connect").fail(friendly(e));
+      t.fail(friendly(e));
+    } finally {
+      state.connecting = null;
       renderWalletSlot();
     }
   },
