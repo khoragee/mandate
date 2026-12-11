@@ -30,9 +30,10 @@ At the same time, many users in emerging markets (e.g. Nigeria) cannot pay forei
 
 | Contract | Source | Purpose |
 |---|---|---|
-| Smart wallet | `contracts-library` reference validator, copied unchanged to `on-chain/validators/smart_wallet.ak` | Holds payer funds, M-of-N floor, delegated scripts |
+| Smart wallet | `contracts-library` (unchanged, precompiled in `@contracts-library/meshjs`) | Holds payer funds, M-of-N floor, delegated scripts |
 | Settings | `contracts-library` (unchanged) | Protocol pause switch for merchant pulls; per-wallet signer config |
 | Mandate spender | **ours**: `on-chain/validators/mandate.ak`, `on-chain/lib/mandate/logic.ak` | Enforces pull terms per merchant |
+| Off-chain | **ours**: `off-chain/src/mandate.ts` | MeshJS builders: wallet Settings, create wallet + mandate, deposit, pull, revoke |
 
 ## Deployed on preprod
 
@@ -55,7 +56,13 @@ just frontend
 
 ## Threat model
 
-Tests live in `on-chain/lib/mandate/logic.test.ak` (`just test`).
+Tests (`just test`):
+
+- `on-chain/lib/mandate/logic.test.ak`: 28 validator unit tests, listed below.
+- `off-chain/src/mandate.test.ts`: off-chain helpers mirror the validator (fee, due-date maths, terms checks, script derivation).
+- `off-chain/src/mandate.integration.test.ts`: end-to-end on a Yaci devnet. The payer creates a wallet with a mandate and funds it with a test stablecoin; the merchant pulls once (merchant and treasury paid, due date advanced); a second pull in the same period is rejected, including a future-dated one; the payer revokes and no further pull can be built.
+
+The devnet test needs Linux or macOS (Yaci DevKit does not run on Windows).
 
 | Attack | Mitigation | Test |
 |---|---|---|
@@ -81,5 +88,5 @@ Tests live in `on-chain/lib/mandate/logic.test.ak` (`just test`).
 ## Third-party code
 
 - Project scaffolded with [`cardano-init`](https://github.com/input-output-hk/cardano-init) (first commit).
-- Smart wallet and Settings validators from [`contracts-library`](https://github.com/input-output-hk/contracts-library), Apache-2.0.
+- Smart wallet and Settings validators and their MeshJS builders from [`contracts-library`](https://github.com/input-output-hk/contracts-library) (`@contracts-library/meshjs`, `contracts-library-aiken`), Apache-2.0, used unchanged.
 - Everything else was written during the hackathon.

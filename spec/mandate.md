@@ -24,7 +24,7 @@ time.
 
 ## Validators
 
-### `smart_wallet` (contracts-library, unchanged)
+### `smart_wallet` (contracts-library, unchanged; compiled in `@contracts-library/meshjs`)
 
 Holds the payer's funds. A `Spend` needs `threshold` of `members` (read from
 the wallet's Settings UTxO) to sign **and** every delegated spender script in
@@ -72,7 +72,7 @@ initial state has `0 < next_due < expires_at`.
 |---|---|---|
 | Create wallet | Payer | Mint wallet NFT, create wallet Settings with `[payer, merchant]`, threshold 1. |
 | Attach mandate | Payer (admin) | `UpdatePermissions`: add `mandate` to `spenders` with `next_due`; register its stake credential. |
-| Pull | Merchant | `Spend` + withdraw-0 of `mandate`; pays merchant and treasury; advances `next_due`. |
+| Pull | Merchant | `Spend` + withdraw-0 of `mandate`; reference inputs: wallet Settings and protocol Settings; pays merchant and treasury; advances `next_due`. Validity window at most 3 minutes (`PULL_TTL_MS`). |
 | Revoke | Payer (admin) | `UpdatePermissions`: remove `mandate` from `spenders`; deregister. |
 | Withdraw / close | Payer | `Spend` or `Close` (burns wallet NFT). |
 

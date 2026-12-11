@@ -9,3 +9,4 @@
 // bundle.
 export * from "./contract.js";
 export * from "./settings.js";
+export * from "./mandate.js";
