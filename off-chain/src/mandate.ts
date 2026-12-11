@@ -12,6 +12,7 @@ import {
   type PartEntry,
   type PlutusScript,
   referenceInput,
+  resolveNativeScriptHash,
   resolveScriptHash,
   spend,
   stringToHex,
@@ -21,10 +22,16 @@ import {
   type UTxO,
   validity,
   mConStr0,
+  mint,
+  type NativeScript,
 } from "@meshsdk/core";
 import {
   addressToData,
+  authorizationParts,
   credentialToData,
+  registerWithdrawalScript,
+  walletMintRedeemer,
+  walletSpendParts,
   deregisterWithdrawalScript,
   invokeWithdrawalScript,
   launchParts,
@@ -413,6 +420,141 @@ export function revokeParts(
   });
 }
 
+/**
+ * Subscribe in ONE transaction: launch the wallet Settings, mint the wallet
+ * with the mandate attached (registering its script) and fund it with
+ * `deposit` of the mandate asset. Needs two distinct seed UTxOs.
+ */
+export function subscribeParts(
+  d: MandateDeployment,
+  settingsSeed: UTxO,
+  walletSeed: UTxO,
+  firstDue: number,
+  deposit: bigint,
+  networkId: 0 | 1,
+): PartEntry[] {
+  const info = mandateInfo(d, networkId);
+  if (!(firstDue > 0 && firstDue < d.terms.expiresAt)) {
+    throw new Error("firstDue must be positive and before expiresAt");
+  }
+  const unit = d.terms.policyId + d.terms.assetName;
+  const datum: WalletDatum = {
+    spenders: [{ scriptHash: info.mandateHash, data: mandateStateToData(firstDue) }],
+    depositors: [],
+  };
+  return [
+    walletSettingsLaunchParts(d, settingsSeed, networkId),
+    // Same parts as the library's walletMintParts, with the deposit in the
+    // wallet output (the mint validator only requires the NFT to be there).
+    authorizationParts({ kind: "key", hash: d.terms.payer }, undefined),
+    registerWithdrawalScript(info.mandateScript),
+    mint.plutus({
+      script: info.walletScript,
+      redeemer: { data: (tx) => walletMintRedeemer(tx.output("wallet")) },
+      assets: { [WALLET_TOKEN_NAME]: 1n },
+    }),
+    spend.pubKey({ utxo: walletSeed }),
+    output({
+      label: "wallet",
+      address: info.walletAddress,
+      value: {
+        lovelace: 2_000_000n,
+        [info.walletNftUnit]: 1n,
+        ...(deposit > 0n ? { [unit]: deposit } : {}),
+      },
+      datum: { type: "inline", data: walletDatumToData(datum) },
+    }),
+  ];
+}
+
+/** The payer takes `amount` of the mandate asset out of the wallet. */
+export function withdrawParts(input: {
+  deployment: MandateDeployment;
+  walletUtxo: UTxO;
+  walletSettingsUtxo: UTxO;
+  payerAddress: string;
+  amount: bigint;
+  networkId: 0 | 1;
+}): PartEntry[] {
+  const d = input.deployment;
+  const info = mandateInfo(d, input.networkId);
+  const unit = d.terms.policyId + d.terms.assetName;
+  const nextDue = readNextDue(input.walletUtxo, info.mandateHash);
+  const attached = nextDue !== null;
+  return walletSpendParts({
+    script: info.walletScript,
+    walletUtxo: input.walletUtxo,
+    settingsUtxo: input.walletSettingsUtxo,
+    datum: attached
+      ? currentDatum(info.mandateHash, nextDue)
+      : { spenders: [], depositors: [] },
+    payoutAddress: input.payerAddress,
+    payoutAmount: [{ unit, quantity: input.amount.toString() }],
+    changeAmount: subtract(input.walletUtxo.output.amount, [
+      { unit, quantity: input.amount.toString() },
+    ]),
+    signers: [d.terms.payer],
+    spenderScripts: attached ? [info.mandateScript] : [],
+  });
+}
+
+// ------------------------------------------------------------ sharing
+
+/** A merchant's plan: what a payer subscribes to. */
+export type Plan = {
+  name: string;
+  merchant: string;
+  merchantAddress: string;
+  policyId: string;
+  assetName: string;
+  amount: bigint;
+  period: number;
+  /** Number of periods before the mandate expires. */
+  periods: number;
+};
+
+function toBase64Url(json: unknown): string {
+  const text = JSON.stringify(json, (_, v) => (typeof v === "bigint" ? `${v}n` : v));
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url<T>(code: string): T {
+  const bin = atob(code.trim().replace(/-/g, "+").replace(/_/g, "/"));
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  const text = new TextDecoder().decode(bytes);
+  return JSON.parse(text, (_, v) =>
+    typeof v === "string" && /^-?\d+n$/.test(v) ? BigInt(v.slice(0, -1)) : v,
+  ) as T;
+}
+
+export const encodePlan = (p: Plan): string => toBase64Url(p);
+export const decodePlan = (code: string): Plan => fromBase64Url<Plan>(code);
+/** The code a payer gives the merchant so it can find and pull the mandate. */
+export const encodeDeployment = (d: MandateDeployment): string => toBase64Url(d);
+export const decodeDeployment = (code: string): MandateDeployment =>
+  fromBase64Url<MandateDeployment>(code);
+
+// ------------------------------------------------------------ test stablecoin
+
+/**
+ * Test-only stablecoin: a native script with no conditions (`all []`), so
+ * anyone can mint it. For preprod demos only; never use on mainnet.
+ */
+export const TEST_USD_SCRIPT: NativeScript = { type: "all", scripts: [] };
+export const TEST_USD_NAME = stringToHex("tUSDM");
+export const testUsdPolicy = (): string => resolveNativeScriptHash(TEST_USD_SCRIPT);
+
+export function mintTestUsdParts(to: string, amount: bigint): PartEntry[] {
+  const unit = testUsdPolicy() + TEST_USD_NAME;
+  return [
+    mint.native({ script: TEST_USD_SCRIPT, assets: { [TEST_USD_NAME]: amount } }),
+    output({ address: to, value: { [unit]: amount } }),
+  ];
+}
+
 // ------------------------------------------------------------ chain-facing class
 
 export type MandateInput = {
@@ -533,6 +675,89 @@ export class MandateClient {
       }),
       { payer: this.input.wallet },
     );
+  }
+
+  /**
+   * Payer: subscribe to a plan in one transaction (wallet Settings + wallet +
+   * mandate + first deposit). The first pull is due immediately.
+   */
+  async subscribe(input: {
+    plan: Plan;
+    payerAddress: string;
+    treasuryAddress: string;
+    feeBps: number;
+    protocolSettings: SettingsRef;
+    deposit: bigint;
+    now: number;
+  }): Promise<{ built: BuiltTx; deployment: MandateDeployment }> {
+    const { plan } = input;
+    const terms: MandateTerms = {
+      payer: keyHashOf(input.payerAddress),
+      merchant: plan.merchant,
+      merchantAddress: plan.merchantAddress,
+      policyId: plan.policyId,
+      assetName: plan.assetName,
+      amount: plan.amount,
+      period: plan.period,
+      expiresAt: input.now + plan.period * plan.periods,
+      feeBps: input.feeBps,
+      treasuryAddress: input.treasuryAddress,
+    };
+    validateTerms(terms);
+    const [settingsSeed, walletSeed] = await this.seeds(2);
+    const ref = (u: UTxO) => ({ txHash: u.input.txHash, outputIndex: u.input.outputIndex });
+    const deployment: MandateDeployment = {
+      walletSettingsSeed: ref(settingsSeed),
+      walletSeed: ref(walletSeed),
+      terms,
+      protocolSettings: input.protocolSettings,
+    };
+    const built = await this.builder.build(
+      subscribeParts(
+        deployment,
+        settingsSeed,
+        walletSeed,
+        input.now - 60_000,
+        input.deposit,
+        this.networkId,
+      ),
+      { payer: this.input.wallet },
+    );
+    return { built, deployment };
+  }
+
+  /** Payer: take `amount` back from the wallet (works before or after revoke). */
+  async withdraw(d: MandateDeployment, payerAddress: string, amount: bigint): Promise<BuiltTx> {
+    const info = mandateInfo(d, this.networkId);
+    const walletSettingsUtxo = await findSettingsUtxo(this.input.provider, {
+      policyId: info.walletSettingsPolicy,
+      tokenName: SETTINGS_TOKEN_NAME,
+      address: info.walletSettingsAddress,
+    });
+    if (walletSettingsUtxo === undefined) throw new Error("Wallet Settings not found");
+    return this.builder.build(
+      withdrawParts({
+        deployment: d,
+        walletUtxo: await this.requireWallet(d),
+        walletSettingsUtxo,
+        payerAddress,
+        amount,
+        networkId: this.networkId,
+      }),
+      { payer: this.input.wallet },
+    );
+  }
+
+  /** Balance of the mandate asset in the wallet. */
+  async balance(d: MandateDeployment): Promise<bigint> {
+    const utxo = await this.walletUtxo(d);
+    const unit = d.terms.policyId + d.terms.assetName;
+    return BigInt(utxo?.output.amount.find((a) => a.unit === unit)?.quantity ?? "0");
+  }
+
+  /** Mint test stablecoin to `to` (preprod/devnet demos only). */
+  async mintTestUsd(to: string, amount: bigint): Promise<BuiltTx> {
+    return this.builder.build(mintTestUsdParts(to, amount), { payer: this.input.wallet });
   }
 
   /** Payer: revoke the mandate. */

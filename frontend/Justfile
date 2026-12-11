@@ -1,0 +1,28 @@
+# Frontend component (Vite + TypeScript) — Mandate dApp
+# Part of mandate
+#
+# A static web app that signs with the user's CIP-30 browser wallet (Lace,
+# Eternl, ...) on preprod. It imports the off-chain library (../off-chain) as a
+# package and reuses its MeshJS install, so build the off-chain component first
+# (`just build` at the root does both). The chain key comes from the person
+# running it: frontend/.env (see .env.example) or the app's Network tab.
+
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+# Publish ../deployments/preprod.json (written by the off-chain `deploy`) to the app.
+_deployment:
+    @if [ -f ../deployments/preprod.json ]; then cp ../deployments/preprod.json public/deployment.preprod.json; else echo "• No ../deployments/preprod.json yet: the app will ask you to deploy first."; fi
+
+build: _install _deployment
+    @npm run --silent build
+
+test: _install
+    @npx tsc --noEmit -p .
+
+clean:
+    rm -rf dist node_modules public/deployment.preprod.json
+
+# Serve the app at http://localhost:5173 against preprod.
+dev: _install _deployment
+    npx vite --port 5173

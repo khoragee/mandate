@@ -28,3 +28,12 @@ Thumbs.db
 devnet/.yaci-devnet.log
 devnet/logs/
 devnet/yaci-cli.history
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/public/deployment.preprod.json
+
+# Local devnet deployments
+deployments/devnet.json

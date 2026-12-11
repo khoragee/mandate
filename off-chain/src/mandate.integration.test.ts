@@ -1,29 +1,31 @@
 import { existsSync } from "node:fs";
 
 import { config as loadDotenv } from "dotenv";
-import {
-  type BuiltTx,
-  ForgeScript,
-  MeshWallet,
-  mint,
-  output,
-  resolveScriptHash,
-  stringToHex,
-  TxBuilder,
-  YaciProvider,
-} from "@meshsdk/core";
+import { type BuiltTx, MeshWallet, YaciProvider } from "@meshsdk/core";
 import { describe, expect, it } from "vitest";
 
 import { hasBundledBlueprint } from "./contract.js";
-import { chainTip, feeOf, keyHashOf, MandateClient, type MandateTerms } from "./mandate.js";
+import {
+  chainTip,
+  decodeDeployment,
+  decodePlan,
+  encodeDeployment,
+  encodePlan,
+  feeOf,
+  keyHashOf,
+  MandateClient,
+  type Plan,
+  TEST_USD_NAME,
+  testUsdPolicy,
+} from "./mandate.js";
 import { resolveNetwork, waitForTx } from "./node.js";
 import { launchSettings, ProtocolSettings } from "./settings.js";
 
-// End-to-end Mandate flow on a Yaci devnet: the payer creates a smart wallet
-// with a mandate and funds it with a test stablecoin; the merchant pulls one
+// End-to-end Mandate flow on a Yaci devnet: the payer subscribes to a
+// merchant's plan in one transaction (smart wallet + mandate + deposit); the merchant pulls one
 // period's payment (merchant and treasury paid, due date advanced); a second
 // pull in the same period is rejected; the payer revokes and further pulls are
-// impossible. Gated exactly like ./contract.integration.test.ts.
+// impossible, and the payer withdraws what is left. Gated exactly like ./contract.integration.test.ts.
 
 for (const path of ["../.env", ".env.local", ".env"]) {
   if (existsSync(path)) loadDotenv({ path, override: false });
@@ -113,45 +115,42 @@ async function balanceOf(provider: YaciProvider, address: string, unit: string):
       deployment: launch.deployment,
     });
 
-    // A test stablecoin "USDM" minted by the payer.
-    const forge = ForgeScript.withOneSignature(payer.address);
-    const usdPolicy = resolveScriptHash(forge);
-    const usdName = stringToHex("USDM");
-    const unit = usdPolicy + usdName;
-    const builder = new TxBuilder({ network, provider });
-    await submit(
-      provider,
-      await builder.build(
-        [
-          mint.native({ script: forge, assets: { [usdName]: 100_000_000n } }),
-          output({ address: payer.address, value: { [unit]: 100_000_000n } }),
-        ],
-        { payer: payer.wallet },
-      ),
-    );
+    // The payer gets test stablecoin from the open test-token policy.
+    const asPayer = new MandateClient({ provider, network, wallet: payer.wallet });
+    await submit(provider, await asPayer.mintTestUsd(payer.address, 100_000_000n));
+    const unit = testUsdPolicy() + TEST_USD_NAME;
 
-    const now = await chainTip(provider);
-    const terms: MandateTerms = {
-      payer: keyHashOf(payer.address),
+    // The merchant's plan: 10 tUSDM per hour, 24 periods.
+    const plan: Plan = {
+      name: "Pro plan",
       merchant: keyHashOf(merchant.address),
       merchantAddress: merchant.address,
-      policyId: usdPolicy,
-      assetName: usdName,
-      amount: 10_000_000n, // 10 USDM
-      period: 3_600_000, // 1 hour
-      expiresAt: now + 30 * 24 * 3_600_000,
-      feeBps: 100, // 1%
-      treasuryAddress: treasury.address,
+      policyId: testUsdPolicy(),
+      assetName: TEST_USD_NAME,
+      amount: 10_000_000n,
+      period: 3_600_000,
+      periods: 24,
     };
+    const planCode = encodePlan(plan);
+    expect(decodePlan(planCode)).toEqual(plan);
 
-    // Payer: wallet Settings, then the wallet with the mandate, then funds.
-    const asPayer = new MandateClient({ provider, network, wallet: payer.wallet });
-    const ws = await asPayer.launchWalletSettings(terms, protocol.ref);
-    await submit(provider, ws.built);
-    const created = await asPayer.createWallet(ws.deployment, now - 60_000);
-    await submit(provider, created.built);
-    const deployment = created.deployment;
-    await submit(provider, await asPayer.deposit(deployment, 50_000_000n));
+    // Payer: subscribe in ONE transaction (wallet Settings + wallet + mandate
+    // + 50 tUSDM deposit). The first pull is due immediately.
+    const now = await chainTip(provider);
+    const sub = await asPayer.subscribe({
+      plan: decodePlan(planCode),
+      payerAddress: payer.address,
+      treasuryAddress: treasury.address,
+      feeBps: 100,
+      protocolSettings: protocol.ref,
+      deposit: 50_000_000n,
+      now,
+    });
+    await submit(provider, sub.built);
+    // The payer shares this code with the merchant.
+    const deployment = decodeDeployment(encodeDeployment(sub.deployment));
+    const terms = deployment.terms;
+    expect(await asPayer.balance(deployment)).toBe(50_000_000n);
     expect(await asPayer.nextDue(deployment)).toBe(now - 60_000);
 
     // Merchant: first pull succeeds.
@@ -177,5 +176,11 @@ async function balanceOf(provider: YaciProvider, address: string, unit: string):
     await submit(provider, await asPayer.revoke(deployment));
     expect(await asPayer.nextDue(deployment)).toBeNull();
     await expect(asMerchant.pull(deployment)).rejects.toThrow();
+
+    // Payer: take the remaining funds back.
+    const remaining = await asPayer.balance(deployment);
+    await submit(provider, await asPayer.withdraw(deployment, payer.address, remaining));
+    expect(await asPayer.balance(deployment)).toBe(0n);
+    expect(await balanceOf(provider, payer.address, unit)).toBe(50_000_000n + remaining);
   }, 900_000);
 });

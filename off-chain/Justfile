@@ -58,3 +58,10 @@ redeem txhash: _install
 
 clean:
     @rm -rf node_modules dist
+
+# Deploy Mandate (protocol Settings + a demo subscription and pull) to the
+# network in ../.env / .env.local and write ../deployments/<network>.json.
+# Preprod: set CARDANO_NETWORK=preprod, DEMETER_API_KEY and MNEMONIC (a funded
+# test wallet) in .env.local. Devnet: start one with `just -f devnet/Justfile dev`.
+deploy: _install
+    npx tsx src/deploy.ts

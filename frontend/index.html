@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mandate — Direct debit for Cardano</title>
+    <meta
+      name="description"
+      content="Recurring stablecoin payments on Cardano. Merchants pull once per period; payers keep custody and can revoke any time."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@1&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="nav__inner">
+        <a class="brand" href="#top" aria-label="Mandate home">
+          <img src="/favicon.svg" alt="" width="26" height="26" />
+          <span>Mandate</span>
+        </a>
+        <nav class="nav__links" aria-label="Sections">
+          <a href="#how">How it works</a>
+          <a href="#guarantees">Guarantees</a>
+          <a href="#app" data-tab-link="pay">Pay</a>
+          <a href="#app" data-tab-link="collect">Collect</a>
+        </nav>
+        <div class="nav__right">
+          <span class="chip chip--net"><span class="dot"></span>Preprod</span>
+          <div id="wallet-slot"></div>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container hero__grid">
+          <div class="hero__copy">
+            <p class="label"><span class="dot dot--live"></span>Built on IOG contracts-library</p>
+            <h1>Direct debit for Cardano, <em>without</em> giving up custody.</h1>
+            <p class="lead">
+              Subscriptions, SaaS billing and rent in stablecoins. The merchant pulls a fixed amount once per
+              period. Funds stay in the payer's own smart wallet, and the payer can revoke at any time.
+            </p>
+            <div class="hero__cta">
+              <a class="btn btn--primary btn--arrow" href="#app" data-tab-link="pay">
+                Start paying <span class="btn__icon" aria-hidden="true">→</span>
+              </a>
+              <a class="btn btn--ghost" href="#app" data-tab-link="collect">Collect payments</a>
+            </div>
+            <dl class="stats">
+              <div><dt>Fee per pull</dt><dd>1%</dd></div>
+              <div><dt>On-chain tests</dt><dd>35</dd></div>
+              <div><dt>Custody</dt><dd>Payer</dd></div>
+            </dl>
+          </div>
+
+          <div class="hero__visual" aria-hidden="true">
+            <div class="glow"></div>
+            <article class="card mock">
+              <header class="mock__head">
+                <div class="mock__merchant">
+                  <span class="avatar">N</span>
+                  <div>
+                    <p class="mock__title">Nimbus Pro</p>
+                    <p class="mono muted small">addr_test1…k48</p>
+                  </div>
+                </div>
+                <span class="chip chip--ok"><span class="dot"></span>Active</span>
+              </header>
+              <div class="mock__amount">
+                <span class="mono big">10.00</span>
+                <span class="muted">tUSDM / month</span>
+              </div>
+              <div class="mock__rows">
+                <div><span class="muted">Wallet balance</span><span class="mono">40.00 tUSDM</span></div>
+                <div><span class="muted">Next pull</span><span class="mono">in 29 days</span></div>
+                <div><span class="muted">Protocol fee</span><span class="mono">0.10 tUSDM</span></div>
+              </div>
+              <ol class="timeline">
+                <li class="done"><span></span>Subscribed · 50.00 deposited</li>
+                <li class="done"><span></span>Pull #1 · 10.00 to merchant</li>
+                <li><span></span>Pull #2 · due 11 Jan</li>
+              </ol>
+              <footer class="mock__foot">
+                <span class="btn btn--ghost btn--sm">Top up</span>
+                <span class="btn btn--line btn--sm">Revoke</span>
+              </footer>
+            </article>
+            <article class="card toast-mock">
+              <span class="dot dot--live"></span>
+              <div>
+                <p class="small"><strong>Pull settled</strong></p>
+                <p class="mono muted small">tx 8f2c…91ad · 10.00 tUSDM</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Proof strip -->
+      <section class="strip">
+        <div class="container strip__inner">
+          <span class="label">Composed from</span>
+          <span class="strip__item">contracts-library smart wallet</span>
+          <span class="strip__item">Settings protocol</span>
+          <span class="strip__item">Aiken validator</span>
+          <span class="strip__item">MeshJS</span>
+          <span class="strip__item">Yaci devnet e2e</span>
+        </div>
+      </section>
+
+      <!-- How it works -->
+      <section id="how" class="section">
+        <div class="container">
+          <p class="label">How it works</p>
+          <h2>Four steps. One rule per step, <em>enforced on-chain.</em></h2>
+          <div class="how">
+            <ol class="steps">
+              <li>
+                <span class="mono step__n">01</span>
+                <div>
+                  <h3>Merchant shares a plan</h3>
+                  <p>Amount, asset, billing period and length. The plan becomes a link anyone can open.</p>
+                </div>
+              </li>
+              <li>
+                <span class="mono step__n">02</span>
+                <div>
+                  <h3>Payer subscribes in one signature</h3>
+                  <p>
+                    One transaction creates a personal smart wallet, attaches the mandate and adds the first
+                    deposit. The payer stays the owner.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="mono step__n">03</span>
+                <div>
+                  <h3>Merchant pulls once per period</h3>
+                  <p>
+                    Exactly the agreed amount, to the merchant's address, with 1% to the protocol. Early,
+                    larger or repeated pulls are rejected by the validator.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span class="mono step__n">04</span>
+                <div>
+                  <h3>Payer revokes any time</h3>
+                  <p>Detach the mandate and withdraw the rest. No merchant or protocol approval needed.</p>
+                </div>
+              </li>
+            </ol>
+            <figure class="card diagram">
+              <img src="/flow.svg" alt="Payer's smart wallet sends one pull per period to the merchant and a 1% fee to the treasury; the payer can withdraw or revoke at any time." />
+              <figcaption class="muted small">Every spend runs the mandate script. Signers decide which rules apply.</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- App -->
+      <section id="app" class="section section--app">
+        <div class="container">
+          <div class="app__head">
+            <div>
+              <p class="label">Console</p>
+              <h2>Pay or collect on preprod.</h2>
+            </div>
+            <div class="tabs" role="tablist">
+              <button role="tab" class="tab" data-tab="pay">Pay</button>
+              <button role="tab" class="tab" data-tab="collect">Collect</button>
+              <button role="tab" class="tab" data-tab="settings">Network</button>
+            </div>
+          </div>
+          <div id="app-root" class="app"></div>
+        </div>
+      </section>
+
+      <!-- Guarantees -->
+      <section id="guarantees" class="section">
+        <div class="container">
+          <p class="label">Guarantees</p>
+          <h2>What the validator will never allow.</h2>
+          <div class="grid3">
+            <article class="card feature">
+              <span class="mono muted small">fail_second_pull_same_period</span>
+              <h3>No double charge</h3>
+              <p>One pull per period. Missed periods are not owed, so there is never a burst of arrears.</p>
+            </article>
+            <article class="card feature">
+              <span class="mono muted small">fail_pull_too_much</span>
+              <h3>Exact amount only</h3>
+              <p>Only the agreed asset and amount can leave the wallet. No ADA, no other tokens.</p>
+            </article>
+            <article class="card feature">
+              <span class="mono muted small">fail_paid_to_wrong_address</span>
+              <h3>Fixed recipient</h3>
+              <p>Terms are compiled into the script. The merchant cannot change where funds go.</p>
+            </article>
+            <article class="card feature">
+              <span class="mono muted small">payer_not_blocked_when_paused</span>
+              <h3>Payer always exits</h3>
+              <p>The payer path never reads protocol settings. Pausing the protocol only stops pulls.</p>
+            </article>
+            <article class="card feature">
+              <span class="mono muted small">fail_pull_after_expiry</span>
+              <h3>Mandates expire</h3>
+              <p>Every mandate has an end date. No pull is valid after it.</p>
+            </article>
+            <article class="card feature">
+              <span class="mono muted small">fail_terms_fee_above_cap</span>
+              <h3>Capped fee</h3>
+              <p>The protocol fee can never exceed 10%. Mandate uses 1%.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="section">
+        <div class="container faq">
+          <div>
+            <p class="label">FAQ</p>
+            <h2>Questions.</h2>
+          </div>
+          <div class="faq__list">
+            <details>
+              <summary>Who holds the money?</summary>
+              <p>
+                The payer. Funds sit in a smart wallet the payer administers. The merchant can only trigger the
+                one pull the mandate allows.
+              </p>
+            </details>
+            <details>
+              <summary>Why not just approve an allowance?</summary>
+              <p>
+                Cardano's eUTxO model has no allowance. A mandate is the native equivalent: a script that runs
+                on every spend of the payer's wallet and decides what each signer may do.
+              </p>
+            </details>
+            <details>
+              <summary>What is tUSDM?</summary>
+              <p>
+                A test stablecoin anyone can mint on preprod, so you can try the full flow. On mainnet, a
+                mandate is set up with a real stablecoin such as USDCx.
+              </p>
+            </details>
+            <details>
+              <summary>How does the protocol make money?</summary>
+              <p>A 1% fee on each pull, paid by the payer to the treasury, plus a paid merchant dashboard.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer__inner">
+        <div class="brand"><img src="/favicon.svg" alt="" width="22" height="22" /><span>Mandate</span></div>
+        <p class="muted small">Cardano DevX Hackathon 2026 · Preprod only · Not audited</p>
+        <a class="small" href="https://github.com/khoragee/mandate">GitHub</a>
+      </div>
+    </footer>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

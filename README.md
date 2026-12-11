@@ -33,26 +33,52 @@ At the same time, many users in emerging markets (e.g. Nigeria) cannot pay forei
 | Smart wallet | `contracts-library` (unchanged, precompiled in `@contracts-library/meshjs`) | Holds payer funds, M-of-N floor, delegated scripts |
 | Settings | `contracts-library` (unchanged) | Protocol pause switch for merchant pulls; per-wallet signer config |
 | Mandate spender | **ours**: `on-chain/validators/mandate.ak`, `on-chain/lib/mandate/logic.ak` | Enforces pull terms per merchant |
-| Off-chain | **ours**: `off-chain/src/mandate.ts` | MeshJS builders: wallet Settings, create wallet + mandate, deposit, pull, revoke |
+| Off-chain | **ours**: `off-chain/src/mandate.ts`, `off-chain/src/deploy.ts` | MeshJS builders: one-transaction subscribe, deposit, pull, withdraw, revoke; preprod deploy |
+| Frontend | **ours**: `frontend/` | Vite + TypeScript dApp, CIP-30 wallets, preprod |
 
 ## Deployed on preprod
 
+Each mandate gets its own smart wallet and mandate script (they are parameterised by the payer's seed UTxO and terms), so the per-mandate values below are from the demo subscription made by `just deploy-preprod`.
+
 | Item | Value |
 |---|---|
-| Mandate spender script hash | `TODO` |
-| Smart wallet script address | `TODO` |
-| Smart wallet NFT policy ID | `TODO` |
-| Settings NFT policy ID | `TODO` |
-| Test stablecoin policy ID | `TODO` |
+| Protocol Settings NFT policy ID | `TODO` |
+| Protocol Settings address | `TODO` |
+| Demo smart wallet address | `TODO` |
+| Demo smart wallet NFT policy ID | `TODO` |
+| Demo wallet Settings NFT policy ID | `TODO` |
+| Demo mandate script hash | `TODO` |
+| Test stablecoin (tUSDM) policy ID | `d441227553a0f1a965fee7d60a0f724b368dd1bddbc208730fccebcf` |
 
 ## Run it
 
+Requirements: `just`, Node.js 22+, Aiken 1.1.24 (`cardano-init doctor` lists anything missing). The devnet test needs Linux or macOS and Yaci DevKit.
+
 ```sh
-just build
-just test        # unit tests + devnet end-to-end tests
-cp .env.example .env   # add your Blockfrost or Koios preprod key
-just frontend
+just build     # validators → blueprint → off-chain library → frontend
+just test      # 35 Aiken checks, off-chain unit tests, devnet end-to-end tests
 ```
+
+### Frontend (preprod)
+
+```sh
+cp frontend/.env.example frontend/.env   # set VITE_DEMETER_API_KEY (or Blockfrost / Koios)
+just frontend                            # http://localhost:5173
+```
+
+The key can also be entered in the app's **Network** tab; it stays in your browser. Connect a CIP-30 wallet (Lace, Eternl, ...) set to **Preprod**.
+
+- **Collect** tab (merchant): create a plan, copy the plan link, add subscribers' codes, pull when due.
+- **Pay** tab (payer): open a plan link, get test tUSDM, subscribe in one signature, then top up, withdraw or revoke.
+
+### Deploy to preprod
+
+```sh
+cp off-chain/.env.example off-chain/.env.local   # DEMETER_API_KEY + MNEMONIC of a funded preprod test wallet
+just deploy-preprod
+```
+
+This launches the protocol Settings, then proves the protocol end to end on preprod: it mints test tUSDM, subscribes account 0 of the seed phrase to a demo plan of account 1 (one transaction), and account 1 pulls the first payment. It writes `deployments/preprod.json` (read by the frontend) and prints the table below. Get test ADA from the [Cardano faucet](https://docs.cardano.org/cardano-testnets/tools/faucet).
 
 ## Threat model
 
