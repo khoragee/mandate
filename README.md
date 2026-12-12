@@ -129,6 +129,16 @@ The app greys out the Pull button, but that is not what protects the payer. `jus
 | Pull the agreed 10 tUSDM | Accepted |
 | Pull again in the same period | Rejected: the mandate script fails (`PlutusFailure`) |
 
+Preprod run (12 Dec 2026), both cheats rejected by the node with `PlutusFailure`:
+
+| Step | Tx |
+|---|---|
+| Subscribe | [f9d172de0b01…](https://preprod.cardanoscan.io/transaction/f9d172de0b018fd86ff84e001353ade0ea0a2f8bc001c0c171da820b5f2eb20a) |
+| Cheat: pull 20 tUSDM | rejected, never on chain |
+| Honest pull of 10 tUSDM | [d95795e2cbe1…](https://preprod.cardanoscan.io/transaction/d95795e2cbe1bec00fed04de9c416b4d4f1a82e6111c845c064b1a8720e4ed81) |
+| Cheat: pull again same period | rejected, never on chain |
+| Payer revokes | [f49609beb9bb…](https://preprod.cardanoscan.io/transaction/f49609beb9bbac96569f8d1dfa7ae7b1875cb522bfef9e6ca904b67ff823d411) |
+
 The payer then revokes and withdraws. Rejected transactions never reach the chain, so their hashes are not on an explorer. The run writes `deployments/<network>-rejected-pulls.json` with every hash and the node's reason.
 
 ```sh

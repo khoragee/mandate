@@ -1,0 +1,17 @@
+{
+  "network": "preprod",
+  "ranAt": "2026-12-12T15:10:00Z",
+  "allAsExpected": true,
+  "note": "Recorded from the console output of `just demo-rejected`; the run was stopped after the revoke, so the withdraw step did not run.",
+  "attempts": [
+    { "step": "Pull 20 tUSDM (mandate allows 10)", "expected": "REJECTED", "result": "REJECTED", "onChain": false, "reason": "ledger: PlutusFailure, the PlutusV3 script failed (ConwayUtxowFailure)" },
+    { "step": "Pull the agreed 10 tUSDM", "expected": "ACCEPTED", "result": "ACCEPTED", "onChain": true, "txHash": "d95795e2cbe1bec00fed04de9c416b4d4f1a82e6111c845c064b1a8720e4ed81" },
+    { "step": "Pull again in the same period", "expected": "REJECTED", "result": "REJECTED", "onChain": false, "reason": "ledger: PlutusFailure, the PlutusV3 script failed (ConwayUtxowFailure)" }
+  ],
+  "txs": {
+    "funding": "80dec8ad2b3c346c5a0d02cb70f5f72f923cb9bfb9adc7ad63a0f31b1ca0122a",
+    "subscribe": "f9d172de0b018fd86ff84e001353ade0ea0a2f8bc001c0c171da820b5f2eb20a",
+    "honestPull": "d95795e2cbe1bec00fed04de9c416b4d4f1a82e6111c845c064b1a8720e4ed81",
+    "revoke": "f49609beb9bbac96569f8d1dfa7ae7b1875cb522bfef9e6ca904b67ff823d411"
+  }
+}
