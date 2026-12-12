@@ -6,7 +6,7 @@ Built for the Cardano DevX Hackathon (Dec 10–13, 2026) with `cardano-init` and
 
 **Demo video (2:50):** https://youtu.be/ljdSvo9iFUE
 
-**Live on preprod:** https://usemandateada.vercel.app (connect a CIP-30 wallet set to Preprod; uses Koios' public endpoint by default).
+**Live on preprod:** https://usemandateada.vercel.app (connect a CIP-30 wallet set to Preprod; no API key needed, chain queries go through the site's own proxy to Demeter).
 
 ## Team
 
