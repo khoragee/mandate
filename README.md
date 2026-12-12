@@ -4,6 +4,8 @@ Recurring stablecoin payments (subscriptions, SaaS billing, rent, payroll debits
 
 Built for the Cardano DevX Hackathon (Dec 10–13, 2026) with `cardano-init` and IOG's `contracts-library`.
 
+**Demo video (2:50):** https://youtu.be/ljdSvo9iFUE
+
 **Live on preprod:** https://usemandateada.vercel.app (connect a CIP-30 wallet set to Preprod; uses Koios' public endpoint by default).
 
 ## Team
