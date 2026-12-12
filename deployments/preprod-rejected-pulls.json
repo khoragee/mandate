@@ -1,17 +1,39 @@
 {
   "network": "preprod",
-  "ranAt": "2026-12-12T15:10:00Z",
+  "ranAt": "2026-12-12T15:15:01.216Z",
   "allAsExpected": true,
-  "note": "Recorded from the console output of `just demo-rejected`; the run was stopped after the revoke, so the withdraw step did not run.",
+  "mandateScriptHash": "0bc8dd30296810e1423b599a200e3cb0edde2f45491954106a31269f",
+  "walletAddress": "addr_test1wz886hs382m2hh8ac6pusywk30cenwxk9gx3mt6dljf6fhsl9h7r8",
   "attempts": [
-    { "step": "Pull 20 tUSDM (mandate allows 10)", "expected": "REJECTED", "result": "REJECTED", "onChain": false, "reason": "ledger: PlutusFailure, the PlutusV3 script failed (ConwayUtxowFailure)" },
-    { "step": "Pull the agreed 10 tUSDM", "expected": "ACCEPTED", "result": "ACCEPTED", "onChain": true, "txHash": "d95795e2cbe1bec00fed04de9c416b4d4f1a82e6111c845c064b1a8720e4ed81" },
-    { "step": "Pull again in the same period", "expected": "REJECTED", "result": "REJECTED", "onChain": false, "reason": "ledger: PlutusFailure, the PlutusV3 script failed (ConwayUtxowFailure)" }
+    {
+      "step": "Pull 20 tUSDM (mandate allows 10)",
+      "expected": "REJECTED",
+      "result": "REJECTED",
+      "txHash": "6569ef7a196ae496161aaceeb1cb55a847e81e5a49bcf64330ec75a1d7b08a32",
+      "onChain": false,
+      "reason": "ledger: PlutusFailure, the PlutusV3 script failed (ConwayUtxowFailure)"
+    },
+    {
+      "step": "Pull the agreed 10 tUSDM",
+      "expected": "ACCEPTED",
+      "result": "ACCEPTED",
+      "txHash": "d95795e2cbe1bec00fed04de9c416b4d4f1a82e6111c845c064b1a8720e4ed81",
+      "onChain": true
+    },
+    {
+      "step": "Pull again in the same period",
+      "expected": "REJECTED",
+      "result": "REJECTED",
+      "txHash": "67eb6a1eb8b546d19aa266539f0bff2d3057565a00f83b97e282e29b8c3b5ba5",
+      "onChain": false,
+      "reason": "ledger: PlutusFailure, the PlutusV3 script failed (ConwayUtxowFailure)"
+    }
   ],
   "txs": {
     "funding": "80dec8ad2b3c346c5a0d02cb70f5f72f923cb9bfb9adc7ad63a0f31b1ca0122a",
     "subscribe": "f9d172de0b018fd86ff84e001353ade0ea0a2f8bc001c0c171da820b5f2eb20a",
     "honestPull": "d95795e2cbe1bec00fed04de9c416b4d4f1a82e6111c845c064b1a8720e4ed81",
-    "revoke": "f49609beb9bbac96569f8d1dfa7ae7b1875cb522bfef9e6ca904b67ff823d411"
+    "revoke": "f49609beb9bbac96569f8d1dfa7ae7b1875cb522bfef9e6ca904b67ff823d411",
+    "withdraw": "c9e01b6172b1ad7a8f1ce87317fc56f8f18d2610c33e720486d53923646cbe54"
   }
 }
