@@ -138,8 +138,9 @@ Preprod run (12 Dec 2026), both cheats rejected by the node with `PlutusFailure`
 | Honest pull of 10 tUSDM | [d95795e2cbe1…](https://preprod.cardanoscan.io/transaction/d95795e2cbe1bec00fed04de9c416b4d4f1a82e6111c845c064b1a8720e4ed81) |
 | Cheat: pull again same period | rejected, never on chain |
 | Payer revokes | [f49609beb9bb…](https://preprod.cardanoscan.io/transaction/f49609beb9bbac96569f8d1dfa7ae7b1875cb522bfef9e6ca904b67ff823d411) |
+| Payer withdraws the rest | [c9e01b6172b1…](https://preprod.cardanoscan.io/transaction/c9e01b6172b1ad7a8f1ce87317fc56f8f18d2610c33e720486d53923646cbe54) |
 
-The payer then revokes and withdraws. Rejected transactions never reach the chain, so their hashes are not on an explorer. The run writes `deployments/<network>-rejected-pulls.json` with every hash and the node's reason.
+Rejected transactions never reach the chain, so their hashes are not on an explorer. The run writes `deployments/<network>-rejected-pulls.json` with every hash and the node's reason.
 
 ```sh
 just demo-rejected        # preprod: needs `just deploy-preprod` first; devnet: start one with `just -f devnet/Justfile dev`
