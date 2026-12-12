@@ -119,6 +119,22 @@ The devnet test needs Linux or macOS (Yaci DevKit does not run on Windows).
 | Payer locked out by protocol pause or deleted Settings | Payer path never reads Settings | `payer_not_blocked_when_paused_or_settings_gone` |
 | Abusive fee | Fee capped at 10% | `fail_terms_fee_above_cap` |
 
+## Proof: cheating pulls are rejected by the chain
+
+The app greys out the Pull button, but that is not what protects the payer. `just demo-rejected` builds two cheating pulls by hand, skipping every off-chain check and local script evaluation, and sends them straight to the node:
+
+| Attempt | Expected |
+|---|---|
+| Pull 20 tUSDM when the mandate allows 10 | Rejected: the mandate script fails (`PlutusFailure`) |
+| Pull the agreed 10 tUSDM | Accepted |
+| Pull again in the same period | Rejected: the mandate script fails (`PlutusFailure`) |
+
+The payer then revokes and withdraws. Rejected transactions never reach the chain, so their hashes are not on an explorer. The run writes `deployments/<network>-rejected-pulls.json` with every hash and the node's reason.
+
+```sh
+just demo-rejected        # preprod: needs `just deploy-preprod` first; devnet: start one with `just -f devnet/Justfile dev`
+```
+
 ## Business model
 
 - 0.5–1% protocol fee per pull, paid to the treasury.

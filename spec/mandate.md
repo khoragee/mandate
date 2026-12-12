@@ -84,3 +84,16 @@ initial state has `0 < next_due < expires_at`.
 4. No pull is valid after `expires_at`.
 5. The payer's withdraw/revoke path never depends on Settings or the merchant.
 6. A mandate's state can only change through its own merchant's pull or the payer.
+
+## Off-chain records (guidance for merchant tooling, not yet implemented)
+
+The chain already makes a pull exactly-once per period: every pull spends the
+wallet UTxO, so if two merchant workers race, at most one transaction lands and
+the other fails because its input is spent. A pull also leaves no partial state
+when it fails (for example, when the wallet is short).
+
+Merchant dashboards and indexers should key payment records on
+`(mandate script hash, period start)`, where period start is the `next_due`
+value the pull settled. A retry or a second worker then updates one
+"paid for period N" record instead of creating a second attempt to reconcile.
+

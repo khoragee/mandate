@@ -38,3 +38,4 @@ frontend/public/deployment.preprod.json
 # Local devnet deployments
 deployments/devnet.json
 .tools/
+deployments/devnet-rejected-pulls.json

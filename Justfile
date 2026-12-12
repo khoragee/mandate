@@ -46,6 +46,10 @@ frontend: build-on-chain build-off-chain
 deploy-preprod: build-on-chain build-off-chain
     @just -f off-chain/Justfile deploy
 
+# Hand-built cheating pulls rejected by the node, honest pull accepted.
+demo-rejected: build-on-chain build-off-chain
+    @just -f off-chain/Justfile demo-rejected
+
 # --- Devnet (Yaci DevKit) ---
 test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'

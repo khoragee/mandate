@@ -65,3 +65,10 @@ clean:
 # test wallet) in .env.local. Devnet: start one with `just -f devnet/Justfile dev`.
 deploy: _install
     npx tsx src/deploy.ts
+
+# Prove the chain enforces a mandate: two hand-built cheating pulls (over the
+# amount, twice in one period) must be rejected by the node, the honest pull
+# accepted. Needs `deploy` first on preprod; writes
+# ../deployments/<network>-rejected-pulls.json with the tx hashes.
+demo-rejected: _install
+    npx tsx src/demo-rejected.ts
