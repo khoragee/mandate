@@ -393,7 +393,7 @@ function renderPay(): string {
     <div class="cols">${left}${right}</div>
     <div class="card panel">
       <div class="panel__head">
-        <div><h3>My mandates</h3><p>Each has its own smart wallet. You can top up, withdraw or revoke at any time.</p></div>
+        <div><h3>My mandates</h3><p>Each has its own smart wallet. You can top up or withdraw at any time. Revoking refunds the rest in one step.</p></div>
         <button class="btn btn--line btn--sm" data-action="refresh">Refresh</button>
       </div>
       <div class="list" id="my-mandates">${listOrEmpty(store.mandates().length, "No mandates yet. Open a plan link to subscribe.")}</div>
@@ -611,7 +611,7 @@ async function hydrateLists() {
                 ${v.exists ? `<input class="input mono" style="max-width:120px;padding:9px 12px" data-topup="${esc(v.code)}" placeholder="Amount" inputmode="decimal" />
                 <button class="btn btn--ghost btn--sm" data-action="topup" data-code="${esc(v.code)}" ${isPayer && attached ? "" : "disabled"}>Top up</button>
                 <button class="btn btn--line btn--sm" data-action="withdraw" data-code="${esc(v.code)}" ${isPayer && v.balance > 0n ? "" : "disabled"}>Withdraw all</button>
-                <button class="btn btn--danger btn--sm" data-action="revoke" data-code="${esc(v.code)}" ${isPayer && attached ? "" : "disabled"}>Revoke</button>
+                <button class="btn btn--danger btn--sm" data-action="revoke" data-code="${esc(v.code)}" ${isPayer && attached ? "" : "disabled"}>Revoke &amp; refund</button>
                 <button class="btn btn--line btn--sm" data-action="copy" data-text="${esc(mandateLink(v.d))}">Copy code for merchant</button>` : ""}
                 <button class="btn btn--line btn--sm" data-action="forget-mandate" data-code="${esc(v.code)}">Hide</button>
               </div>
@@ -776,7 +776,7 @@ const actions: Record<string, (el: HTMLElement) => void | Promise<void>> = {
     if (await runTx("Withdrawing", () => c.withdraw(d, state.wallet!.address, amount))) render();
   },
   revoke: async (el) => {
-    if (!confirm("Revoke this mandate? The merchant will not be able to pull again.")) return;
+    if (!confirm("Revoke this mandate? The merchant can never pull again, and the remaining balance comes back to your wallet in the same transaction.")) return;
     if (await runTx("Revoking", () => client().revoke(findMandate(el.dataset.code!)))) render();
   },
   pull: async (el) => {

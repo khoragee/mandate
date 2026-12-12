@@ -45,7 +45,7 @@ import {
   walletDepositParts,
   walletMintParts,
   walletSpendRedeemer,
-  walletUpdatePermissionsParts,
+  walletCloseParts,
   type WalletDatum,
   type WalletParams,
 } from "@contracts-library/meshjs";
@@ -404,17 +404,26 @@ export function pullParts(input: {
   ];
 }
 
-/** The payer revokes: detach the mandate and unregister its script. */
+/**
+ * The payer revokes: close the wallet in ONE transaction. The wallet NFT is
+ * burned, the mandate script is unregistered and every remaining fund returns
+ * to the payer (the transaction's change).
+ *
+ * Revoke must not leave the wallet open. The wallet's signer floor is
+ * `[payer, merchant]`, threshold 1, and only the mandate's rules hold the
+ * merchant back; a wallet with the mandate detached could be emptied by the
+ * merchant alone.
+ */
 export function revokeParts(
   d: MandateDeployment,
   walletUtxo: UTxO,
   networkId: 0 | 1,
 ): PartEntry[] {
   const info = mandateInfo(d, networkId);
-  return walletUpdatePermissionsParts({
+  return walletCloseParts({
     script: info.walletScript,
+    walletTokenName: WALLET_TOKEN_NAME,
     walletUtxo,
-    newDatum: { spenders: [], depositors: [] },
     admin: { kind: "key", hash: d.terms.payer },
     deregisterScripts: [info.mandateScript],
   });
@@ -760,7 +769,7 @@ export class MandateClient {
     return this.builder.build(mintTestUsdParts(to, amount), { payer: this.input.wallet });
   }
 
-  /** Payer: revoke the mandate. */
+  /** Payer: revoke the mandate. Closes the wallet and refunds every remaining fund to the payer. */
   async revoke(d: MandateDeployment): Promise<BuiltTx> {
     return this.builder.build(revokeParts(d, await this.requireWallet(d), this.networkId), {
       payer: this.input.wallet,

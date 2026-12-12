@@ -99,7 +99,7 @@ Tests (`just test`):
 
 - `on-chain/lib/mandate/logic.test.ak`: 28 validator unit tests, listed below.
 - `off-chain/src/mandate.test.ts`: off-chain helpers mirror the validator (fee, due-date maths, terms checks, script derivation).
-- `off-chain/src/mandate.integration.test.ts`: end-to-end on a Yaci devnet. The payer creates a wallet with a mandate and funds it with a test stablecoin; the merchant pulls once (merchant and treasury paid, due date advanced); a second pull in the same period is rejected, including a future-dated one; the payer revokes and no further pull can be built.
+- `off-chain/src/mandate.integration.test.ts`: end-to-end on a Yaci devnet. The payer creates a wallet with a mandate and funds it with a test stablecoin; the merchant pulls once (merchant and treasury paid, due date advanced); a second pull in the same period is rejected, including a future-dated one; the payer withdraws part of the balance; the payer revokes, which closes the wallet and refunds the rest in one transaction, and no further pull can be built.
 
 The devnet test needs Linux or macOS (Yaci DevKit does not run on Windows).
 
@@ -118,6 +118,7 @@ The devnet test needs Linux or macOS (Yaci DevKit does not run on Windows).
 | One mandate tampering with another | Non-signing mandates require their own state unchanged | `fail_other_mandate_cannot_touch_our_state` |
 | Payer locked out by protocol pause or deleted Settings | Payer path never reads Settings | `payer_not_blocked_when_paused_or_settings_gone` |
 | Abusive fee | Fee capped at 10% | `fail_terms_fee_above_cap` |
+| Merchant empties the wallet after a revoke | Revoke closes the wallet and refunds the payer in the same transaction, so nothing is left behind | devnet e2e: wallet gone, payer refunded |
 
 ## Proof: cheating pulls are rejected by the chain
 
@@ -129,7 +130,7 @@ The app greys out the Pull button, but that is not what protects the payer. `jus
 | Pull the agreed 10 tUSDM | Accepted |
 | Pull again in the same period | Rejected: the mandate script fails (`PlutusFailure`) |
 
-Preprod run (12 Dec 2026), both cheats rejected by the node with `PlutusFailure`:
+Preprod run (12 Dec 2026, before revoke became a single close-and-refund transaction), both cheats rejected by the node with `PlutusFailure`:
 
 | Step | Tx |
 |---|---|

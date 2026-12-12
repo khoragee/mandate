@@ -24,8 +24,8 @@ import { launchSettings, ProtocolSettings } from "./settings.js";
 // End-to-end Mandate flow on a Yaci devnet: the payer subscribes to a
 // merchant's plan in one transaction (smart wallet + mandate + deposit); the merchant pulls one
 // period's payment (merchant and treasury paid, due date advanced); a second
-// pull in the same period is rejected; the payer revokes and further pulls are
-// impossible, and the payer withdraws what is left. Gated exactly like ./contract.integration.test.ts.
+// pull in the same period is rejected; the payer revokes, which closes the
+// wallet and refunds what is left in the same transaction. Gated exactly like ./contract.integration.test.ts.
 
 for (const path of ["../.env", ".env.local", ".env"]) {
   if (existsSync(path)) loadDotenv({ path, override: false });
@@ -172,15 +172,18 @@ async function balanceOf(provider: YaciProvider, address: string, unit: string):
     await early.sign();
     await expect(early.submit()).rejects.toThrow();
 
-    // Payer: revoke. The mandate is detached and no pull can be built.
-    await submit(provider, await asPayer.revoke(deployment));
-    expect(await asPayer.nextDue(deployment)).toBeNull();
-    await expect(asMerchant.pull(deployment)).rejects.toThrow();
+    // Payer: withdraw part of the balance while the mandate stays attached.
+    await submit(provider, await asPayer.withdraw(deployment, payer.address, 1_000_000n));
+    expect(await asPayer.nextDue(deployment)).not.toBeNull();
 
-    // Payer: take the remaining funds back.
+    // Payer: revoke. One transaction closes the wallet (NFT burned, mandate
+    // unregistered) and refunds everything left to the payer.
     const remaining = await asPayer.balance(deployment);
-    await submit(provider, await asPayer.withdraw(deployment, payer.address, remaining));
-    expect(await asPayer.balance(deployment)).toBe(0n);
-    expect(await balanceOf(provider, payer.address, unit)).toBe(50_000_000n + remaining);
+    const payerBefore = await balanceOf(provider, payer.address, unit);
+    await submit(provider, await asPayer.revoke(deployment));
+    expect(await asPayer.walletUtxo(deployment)).toBeUndefined();
+    expect(await balanceOf(provider, payer.address, unit)).toBe(payerBefore + remaining);
+    // Nothing is left for the merchant to pull or spend.
+    await expect(asMerchant.pull(deployment)).rejects.toThrow();
   }, 900_000);
 });

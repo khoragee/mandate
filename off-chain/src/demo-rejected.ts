@@ -4,7 +4,7 @@
 //   1. tries to pull 20 tUSDM when the mandate allows 10  -> must be REJECTED
 //   2. pulls the agreed 10 tUSDM through the normal path   -> must be ACCEPTED
 //   3. tries to pull again in the same period              -> must be REJECTED
-// and the payer revokes and withdraws what is left.
+// and the payer revokes: one transaction closes the wallet and refunds the rest.
 //
 // The two cheating pulls are built by hand: the app's off-chain checks are
 // skipped and no local script evaluation runs (execution units are set
@@ -274,10 +274,8 @@ async function main() {
   attempts.push({ step: "Pull the agreed 10 tUSDM", expected: "ACCEPTED", result: "ACCEPTED", txHash: honest, onChain: true });
   await cheat("Pull again in the same period", AMOUNT);
 
-  // The payer ends it: revoke, then take the rest back.
-  const revokeTx = await submit("Payer revoked", await asPayer.revoke(d));
-  const left = await asPayer.balance(d);
-  const withdrawTx = await submit("Payer withdrew", await asPayer.withdraw(d, payerAddress, left));
+  // The payer ends it: revoke closes the wallet and refunds the rest.
+  const revokeTx = await submit("Payer revoked (wallet closed, rest refunded)", await asPayer.revoke(d));
 
   const ok = attempts.every((a) => a.result === a.expected);
   const file = {
@@ -287,7 +285,7 @@ async function main() {
     mandateScriptHash: info.mandateHash,
     walletAddress: info.walletAddress,
     attempts,
-    txs: { funding: fundingTx, subscribe: subscribeTx, honestPull: honest, revoke: revokeTx, withdraw: withdrawTx },
+    txs: { funding: fundingTx, subscribe: subscribeTx, honestPull: honest, revoke: revokeTx },
   };
   writeFileSync(outPath, `${JSON.stringify(file, null, 2)}\n`);
 
